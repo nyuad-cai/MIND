@@ -104,7 +104,7 @@ def loadmetadata(args):
     cxr_metadata = pd.read_csv(f'{data_dir}/mimic-cxr-2.0.0-metadata.csv')
     icu_stay_metadata = pd.read_csv(f'{args.ehr_data_dir}/root/all_stays.csv')
     columns = ['subject_id', 'stay_id', 'intime', 'outtime']
-    labels = pd.read_csv('/scratch/fs999/shamoutlab/data/physionet.org/files/mimic-cxr-jpg/2.0.0/mimic-cxr-pheno.csv')
+    labels = pd.read_csv(f'{data_dir}/physionet.org/files/mimic-cxr-jpg/2.0.0/mimic-cxr-pheno.csv')
     unique_cxr_studies = labels.study_id.unique()
 
 
