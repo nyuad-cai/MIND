@@ -8,7 +8,7 @@ This is the code repository for NeurIPS'24 submission #14447:
 
 ---
 
-## Reproducibility of our results
+## Reproducibility
 
 In this repository, we provide all files needed to reproduce our results and execute successfully the MIND framework. Since we use MedFuse multimodal network as the baseline architecture, to replicate our code, the base code of MedFuse is a pre-requisite. We refer to [MedFuse repository](https://github.com/nyuad-cai/MedFuse/tree/main) for detailed instructions.
 
