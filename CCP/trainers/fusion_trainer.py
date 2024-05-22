@@ -24,44 +24,9 @@ import wandb  # added WeightsAndBiases
 import numpy as np
 from sklearn import metrics
 
-# Knowledge distillation loss for multilabel scenario
 
 import torch.nn.functional as F
 
-
-# def get_loss_parameters(show=False):
-
-#     alpha = random.randint(0, 10) / float(10)
-#     print(alpha)
-
-#     # Modality A weights
-#     beta = random.randint(0, 10) / float(10)
-#     print(beta)
-#     if beta > 0.9:
-#         gamma = 0.0
-#     else:
-#         gamma = random.randint(0, int((1 - beta) * 10)) / float(10)
-#     print(gamma)
-
-#     # Modality B weights
-#     delta = random.randint(0, 10) / float(10)
-#     print(delta)
-#     if delta > 0.9:
-#         epsilon = 0.0
-#     else: 
-#         epsilon = random.randint(0, int((1 - delta) * 10)) / float(10)
-#     print(epsilon)
-
-#     if show:
-#         print('########## Loss parameters ########')
-#         print('Alpha', alpha)
-#         print('Beta', beta)
-#         print('Gamma', gamma)
-#         print('Delta', delta)
-#         print('Epsilon', epsilon)
-#         print('###################################')
-
-#     return alpha, beta, gamma, delta, epsilon
 
 class FusionTrainer(Trainer):
     def __init__(self, 
@@ -86,8 +51,10 @@ class FusionTrainer(Trainer):
         self.cxr_model = CXRModels_RN10(self.args, self.device).to(self.device)
         self.model = Fusion(args, self.ehr_model, self.cxr_model ).to(self.device)
 
+        self.weight_1 = 500
+        self.weight_2 = 500
+
         self.lr = args.lr
-        print('Initial learning rate', self.lr)  
 
         ##### ADDED #####
         self.counter = 0
@@ -100,21 +67,15 @@ class FusionTrainer(Trainer):
         
         self.init_fusion_method()
 
-        # Get parameters for the losses 
-        #self.alpha, self.beta, self.gamma, self.delta, self.epsilon = get_loss_parameters(show=True)
-
         #################### Adding pool of UNI-MODAL CXRs for distillation
 
         #self.cxr_model1 = CXRModels_teacher(self.args, self.device).to(self.device)
         self.cxr_model1 = CXRModels_RN10(self.args, self.device).to(self.device)
-        self.state_path4 = '/scratch/ag9454/MedFuse_CXR_RN10_encoder/checkpoints/cxr_rad_full/best_checkpoint.pth.tar'
+        self.state_path4 = 'path_model_1'
         checkpoint4 = torch.load(self.state_path4)
 
         weights = checkpoint4['state_dict']
 
-        # The checkpoint also includes the weights for the EHR model, which are not expected weights for the ResNet_34
-        # So I have to adapt what the model expects to what we have by readapting the keys to the expected names and 
-        # their corresponding weights...
         for key in list(weights.keys()):
             if 'cxr_model.vision_backbone' in key:
                 modified_key = key.split('.')[1:]
@@ -140,14 +101,11 @@ class FusionTrainer(Trainer):
 
         #self.cxr_model2 = CXRModels_teacher(self.args, self.device).to(self.device)
         self.cxr_model2 = CXRModels_RN10(self.args, self.device).to(self.device)
-        self.state_path5 = '/scratch/ag9454/MedFuse_CXR_RN10_encoder/checkpoints/cxr_rad_full2/best_checkpoint.pth.tar'
+        self.state_path5 = 'path_model_2'
         checkpoint5 = torch.load(self.state_path5)
 
         weights = checkpoint5['state_dict']
 
-        # The checkpoint also includes the weights for the EHR model, which are not expected weights for the ResNet_34
-        # So I have to adapt what the model expects to what we have by readapting the keys to the expected names and 
-        # their corresponding weights...
         for key in list(weights.keys()):
             if 'cxr_model.vision_backbone' in key:
                 modified_key = key.split('.')[1:]
@@ -172,14 +130,11 @@ class FusionTrainer(Trainer):
         self.args.vision_backbone = 'resnet34' # so the rest works well
 
         self.cxr_model3 = CXRModels_RN10(self.args, self.device).to(self.device)
-        self.state_path6 = '/scratch/ag9454/MedFuse_CXR_RN10_encoder/checkpoints/cxr_rad_full_1e4/best_checkpoint.pth.tar'
+        self.state_path6 = 'path_model_3'
         checkpoint6 = torch.load(self.state_path6)
 
         weights = checkpoint6['state_dict']
 
-        # The checkpoint also includes the weights for the EHR model, which are not expected weights for the ResNet_34
-        # So I have to adapt what the model expects to what we have by readapting the keys to the expected names and 
-        # their corresponding weights...
         for key in list(weights.keys()):
             if 'cxr_model.vision_backbone' in key:
                 modified_key = key.split('.')[1:]
@@ -209,7 +164,7 @@ class FusionTrainer(Trainer):
         # Loading 2-layer LSTM
 
         self.ehr_model1 = LSTM(input_dim=76, num_classes=args.num_classes, hidden_dim=args.dim, dropout=args.dropout, layers=args.layers).to(self.device)
-        self.state_path7 = '/scratch/ag9454/MedFuse_34_LSTM_2_layers/checkpoints/phenotyping/uni_ehr_full/best_checkpoint.pth.tar'
+        self.state_path7 = 'path_model_1'
         checkpoint7 = torch.load(self.state_path7)
 
         weights = checkpoint7['state_dict']
@@ -234,7 +189,7 @@ class FusionTrainer(Trainer):
         #self.args.layers = 3
 
         self.ehr_model2 = LSTM(input_dim=76, num_classes=args.num_classes, hidden_dim=args.dim, dropout=args.dropout, layers=args.layers).to(self.device)
-        self.state_path8 = '/scratch/ag9454/MedFuse_34_LSTM_2_layers/checkpoints/phenotyping/uni_ehr_full2/best_checkpoint.pth.tar'
+        self.state_path8 = 'path_model_2'
         checkpoint8 = torch.load(self.state_path8)
 
         weights = checkpoint8['state_dict']
@@ -258,7 +213,7 @@ class FusionTrainer(Trainer):
         #self.args.layers = 4
 
         self.ehr_model3 = LSTM(input_dim=76, num_classes=args.num_classes, hidden_dim=args.dim, dropout=args.dropout, layers=args.layers).to(self.device)
-        self.state_path9 = '/scratch/ag9454/MedFuse_34_LSTM_2_layers/checkpoints/phenotyping/uni_ehr_full4/best_checkpoint.pth.tar'
+        self.state_path9 = 'path_model_3'
         checkpoint9 = torch.load(self.state_path9)
 
         weights = checkpoint9['state_dict']
@@ -287,64 +242,15 @@ class FusionTrainer(Trainer):
 
         self.loss = nn.BCELoss()
 
-        #self.optimizer = optim.Adam(self.model.parameters(), args.lr, betas=(0.9, self.args.beta_1))
-        self.optimizer = optim.Adam([{'params': self.model.ehr_model.parameters(), 'name':'EHR'},
-                                    {'params': self.model.cxr_model.parameters(), 'name': 'CXR'},
-                                    {'params': self.model.projection.parameters(), 'name': 'FUS_PROJ'},   # maybe consider it CXR encoder (try adjusting lr)
-                                    {'params': self.model.lstm_fusion_layer.parameters(), 'name':'FUS_LSTM'},   # fusion
-                                    {'params': self.model.lstm_fused_cls.parameters(), 'name': 'FUS_LSTM_CLS'},  # fusion 
-                                    {'params': self.model.fused_cls.parameters(), 'name': 'FUS_CLS'}],   # fusion
-                                    args.lr, betas=(0.9, self.args.beta_1))
-        print('Model parameters - PARAMS')
-        print('========================')
-        print('EHR', sum(p.numel() for p in self.model.ehr_model.parameters() if p.requires_grad))
-        print('CXR', sum(p.numel() for p in self.model.cxr_model.parameters() if p.requires_grad))
-        print('FUS1', sum(p.numel() for p in self.model.projection.parameters() if p.requires_grad))
-        print('FUS2', sum(p.numel() for p in self.model.lstm_fusion_layer.parameters() if p.requires_grad))
-        print('FUS3', sum(p.numel() for p in self.model.lstm_fused_cls.parameters() if p.requires_grad))
-        print('FUS4', sum(p.numel() for p in self.model.fused_cls.parameters() if p.requires_grad))
-        
+        self.optimizer = optim.Adam(self.model.parameters(), args.lr, betas=(0.9, self.args.beta_1))
 
-        print('Total', sum([sum(p.numel() for p in self.model.ehr_model.parameters() if p.requires_grad),
-                  sum(p.numel() for p in self.model.cxr_model.parameters() if p.requires_grad),
-                  sum(p.numel() for p in self.model.projection.parameters() if p.requires_grad),
-                  sum(p.numel() for p in self.model.lstm_fusion_layer.parameters() if p.requires_grad),
-                  sum(p.numel() for p in self.model.lstm_fused_cls.parameters() if p.requires_grad),
-                  sum(p.numel() for p in self.model.fused_cls.parameters() if p.requires_grad)]))
-        print('========================')
         ##########        
         self.load_state()
-        print(self.ehr_model)
-        print(self.optimizer)
-        print(self.loss)
-        #self.scheduler = ReduceLROnPlateau(self.optimizer, factor=0.5, patience=10, mode='min')
-        
-        ##################### Added for distillation
         ##################### Teacher
         print('=== MODELS ====')
         #print(self.model)
         student_total, student_trainable = sum(p.numel() for p in self.model.parameters()), sum(p.numel() for p in self.model.parameters() if p.requires_grad)
         print('Fusion STUDENT parameters: ', student_total, '=> Trainable: ', student_trainable)
-        # teacher_total, teacher_trainable = sum(p.numel() for p in self.teacher_model1.parameters()), sum(p.numel() for p in self.teacher_model1.parameters() if p.requires_grad)
-        # print('Fusion teacher 1 parameters: ', teacher_total, '=> Trainable: ', teacher_trainable)
-        # teacher_total, teacher_trainable = sum(p.numel() for p in self.teacher_model2.parameters()), sum(p.numel() for p in self.teacher_model2.parameters() if p.requires_grad)
-        # print('Fusion teacher 2 parameters: ', teacher_total, '=> Trainable: ', teacher_trainable)
-        # teacher_total, teacher_trainable = sum(p.numel() for p in self.teacher_model3.parameters()), sum(p.numel() for p in self.teacher_model3.parameters() if p.requires_grad)
-        # print('Fusion teacher 3 parameters: ', teacher_total, '=> Trainable: ', teacher_trainable)
-        # print('===============')
-        # cxr_total, cxr_trainable = sum(p.numel() for p in self.teacher_model1.cxr_model.parameters()), sum(p.numel() for p in self.teacher_model1.cxr_model.parameters() if p.requires_grad)
-        # print('CXR fusion teacher 1 parameters: ', cxr_total, '=> Trainable: ', cxr_trainable)
-        # cxr_total, cxr_trainable = sum(p.numel() for p in self.teacher_model2.cxr_model.parameters()), sum(p.numel() for p in self.teacher_model2.cxr_model.parameters() if p.requires_grad)
-        # print('CXR fusion teacher 2 parameters: ', cxr_total, '=> Trainable: ', cxr_trainable)
-        # cxr_total, cxr_trainable = sum(p.numel() for p in self.teacher_model3.cxr_model.parameters()), sum(p.numel() for p in self.teacher_model3.cxr_model.parameters() if p.requires_grad)
-        # print('CXR fusion teacher 3 parameters: ', cxr_total, '=> Trainable: ', cxr_trainable)
-        # print('===============')
-        # ehr_total, ehr_trainable = sum(p.numel() for p in self.teacher_model1.ehr_model.parameters()), sum(p.numel() for p in self.teacher_model1.ehr_model.parameters() if p.requires_grad)
-        # print('EHR fusion teacher 1 parameters: ', ehr_total, '=> Trainable: ', ehr_trainable)
-        # ehr_total, ehr_trainable = sum(p.numel() for p in self.teacher_model2.ehr_model.parameters()), sum(p.numel() for p in self.teacher_model2.ehr_model.parameters() if p.requires_grad)
-        # print('EHR fusion teacher 2 parameters: ', ehr_total, '=> Trainable: ', ehr_trainable)
-        # ehr_total, ehr_trainable = sum(p.numel() for p in self.teacher_model3.ehr_model.parameters()), sum(p.numel() for p in self.teacher_model3.ehr_model.parameters() if p.requires_grad)
-        # print('EHR fusion teacher 3 parameters: ', ehr_total, '=> Trainable: ', ehr_trainable)
         print('===============')
         cxr_student_total, cxr_student_trainable = sum(p.numel() for p in self.model.cxr_model.parameters()), sum(p.numel() for p in self.model.cxr_model.parameters() if p.requires_grad)
         print('CXR STUDENT parameters: ', cxr_student_total, '=> Trainable: ', cxr_student_trainable)
@@ -367,13 +273,9 @@ class FusionTrainer(Trainer):
         ##################### End of added for distillation
         #####################
 
-        #print(self.teacher_model)
-
         self.best_auroc = 0
         self.best_stats = None
-        # self.scheduler = optim.lr_scheduler.ExponentialLR(self.optimizer, 0.99) 
         #################### Modified part below
-        #self.epochs_stats = {'loss train': [], 'loss val': [], 'auroc val': [], 'loss align train': [], 'loss align val': []} #original line
         self.epochs_stats = {'loss train': [], 
                              'loss cxr train': [],  # supervised signal
                              'loss ehr train': [],  # supervised signal
@@ -461,218 +363,7 @@ class FusionTrainer(Trainer):
         cxrPRED = torch.FloatTensor().to(self.device)
         ehrPRED = torch.FloatTensor().to(self.device)
         ################################# End of modified part here
-        ################################# Modified part here
-        ehrLR = torch.FloatTensor().to(self.device)
-        cxrLR = torch.FloatTensor().to(self.device)
-        fusionLR = torch.FloatTensor().to(self.device)
-        ################################# End of modified part here
-        student_CXR = torch.FloatTensor().to(self.device)
-        cxr_teacher_1 = torch.FloatTensor().to(self.device)
-        cxr_teacher_2 = torch.FloatTensor().to(self.device)
-        cxr_teacher_3 = torch.FloatTensor().to(self.device)
-        student_EHR = torch.FloatTensor().to(self.device)
-        # ehr_teacher_1 = torch.FloatTensor().to(self.device)
-        # ehr_teacher_2 = torch.FloatTensor().to(self.device)
-        # ehr_teacher_3 = torch.FloatTensor().to(self.device)
-        p_cxr_student_acc = torch.FloatTensor().to(self.device)
-        p_cxr_teachers_acc = torch.FloatTensor().to(self.device)
-        ################################# End of modified part here
 
-        # if self.epoch == 1:
-        #     self.lr = run_params.lrate
-        #     print('Learning rate', self.lr)
-        #     delta_weight = run_params.delta_weight
-        # #####
-        # print('In train', self.lr)
-        # print('In train', delta_weight)
-        
-        # ### START OF THE BLOCK 
-        # # ADJUSTING LR BASED ON LAST VALIDATION
-        # print('Scheduler on validation AUROC before training round...')
-        # with open(f'{self.args.save_dir}/epoch_stats.json', "r") as outfile:  # reading last validation measure
-        #             json_file = json.load(outfile)
-        #             auroc_cxr_val = json_file['auroc cxr val'][-1]
-        #             auroc_ehr_val = json_file['auroc ehr val'][-1]
-        #             auroc_val = json_file['auroc val'][-1]
-        #             # if self.epoch != 1:
-        #             #     previous_auroc_val = json_file['auroc val'][-2]
-
-        #             # if self.epoch != 1:
-        #             #     prev_ua = json_file['u_a'][-1]
-        #             #     prev_ub = json_file['u_b'][-1]
-        #             #     prev_d_ab = json_file['d_ab'][-1]
-
-        # print('last auroc_cxr_val', auroc_cxr_val)
-        # print('last auroc_ehr_val', auroc_ehr_val)
-        # print('last auroc_val', auroc_val)
-
-        # u_a = (auroc_cxr_val - auroc_val) / auroc_cxr_val
-        # u_b = (auroc_ehr_val - auroc_val) / auroc_ehr_val
-
-        # print('U_A v', u_a) 
-        # print('U_B v', u_b)
-        # d_ab = u_a - u_b
-        # print('Distance v', d_ab)
-
-        # if auroc_cxr_val > self.best_auroc_cxr_val:
-        #     # save CXR encoder model
-        #     self.save_checkpoint(prefix=f"best_CXR_encoder")
-        #     with open(f'{self.args.save_dir}/best_cxr_model_epoch.txt', "a") as cxrfile: 
-        #         cxrfile.write(f'Epoch {self.epoch} >> val AUROC : {auroc_cxr_val} \n')
-        #     # save last CXR encoder best
-        #     self.best_auroc_cxr_val = auroc_cxr_val
-
-
-        # if auroc_ehr_val > self.best_auroc_ehr_val:
-        #     # save EHR encoder model
-        #     self.save_checkpoint(prefix=f"best_EHR_encoder")
-        #     with open(f'{self.args.save_dir}/best_ehr_model_epoch.txt', "a") as ehrfile: 
-        #         ehrfile.write(f'Epoch {self.epoch} >> val AUROC: {auroc_ehr_val} \n')
-        #     # save last EHR encoder best
-        #     self.best_auroc_ehr_val = auroc_ehr_val
-
-        # # if self.epoch == 1:
-        # #     prev_ua = u_a
-        # #     prev_ub = u_b
-
-        # # print('Prev u_a', prev_ua)
-        # # print('Prev u_b', prev_ub)
-
-        # self.epochs_stats['u_a'].append(u_a)
-        # self.epochs_stats['u_b'].append(u_b)
-        # self.epochs_stats['d_ab'].append(d_ab)
-
-        # #print('Uncomment code below for our algorithm')
-        # print('MILS parameters:')
-
-        # threshold = 0.04
-        # reduction = 0.5
-        # fus_reduction = reduction
-        # # max_reduction = 0.001
-        # # waiting_time = 3
-        # # soft_reduction = reduction * 2
-
-        # with open(f'{self.args.save_dir}/params.txt', "w") as paramsfile:
-        #     #params = f'Run params \n Threshold: {threshold} \n Reduction: {reduction} \n Max reduction: {max_reduction} \n Wait time: {waiting_time} \n Soft reduction: {soft_reduction}'
-        #     params = f'Run params \n Threshold: {threshold} \n Reduction: {reduction} \n Fus_reduction: {fus_reduction}'
-
-        #     paramsfile.write(params)
-
-        # print('MILS: ORIGINAL ALGORITHM')
-
-        # if u_a > 0 and u_b > 0:
-        #     print('Case 1: u_a > 0 and u_b > 0')
-        #     for g in self.optimizer.param_groups:
-        #         print('All learning rates are default ones...checking...')
-        #         g['lr'] = self.lr
-        #         print(g['lr'])
-
-        # if u_a == u_b:
-        #     print('Case equal: d_ab == 0')
-        #     for g in self.optimizer.param_groups:
-        #         print('We do not modify anything, we keep things as they are...')
-        #         g['lr'] = self.lr
-        #         print(g['lr'])
-
-        # if u_a > 0 and u_b < 0 and abs(d_ab) > threshold:
-        #     print('Case 2: u_a > 0 and u_b < 0 and abs(d_ab) > threshold')
-        #     self.optimizer.param_groups[1]['lr'] = self.lr * reduction
-        #     self.optimizer.param_groups[2]['lr'] = self.lr * reduction
-        #     # self.optimizer.param_groups[1]['lr'] = self.optimizer.param_groups[1]['lr'] * reduction
-        #     # self.optimizer.param_groups[2]['lr'] = self.optimizer.param_groups[2]['lr'] * reduction
-        #     print('Modified CXR encoder and projection learning rate to...', self.optimizer.param_groups[1]['lr'], self.optimizer.param_groups[2]['lr'])
-
-        #     self.optimizer.param_groups[3]['lr'] = self.lr * fus_reduction
-        #     self.optimizer.param_groups[4]['lr'] = self.lr * fus_reduction           
-        #     self.optimizer.param_groups[5]['lr'] = self.lr * fus_reduction
-        #     print('Changed also Fusion to...', self.optimizer.param_groups[3]['lr'], self.optimizer.param_groups[4]['lr'], self.optimizer.param_groups[5]['lr'])
-
-        # if u_a < 0 and u_b > 0 and abs(d_ab) > threshold:
-        #     print('Case 3: u_a < 0 and u_b > 0 and abs(d_ab) > threshold')
-        #     self.optimizer.param_groups[0]['lr'] = self.lr * reduction
-        #     #self.optimizer.param_groups[0]['lr'] = self.optimizer.param_groups[0]['lr'] * reduction
-        #     print('Modified EHR encoder learning rate to...', self.optimizer.param_groups[0]['lr'])
-
-        #     self.optimizer.param_groups[3]['lr'] = self.lr * fus_reduction
-        #     self.optimizer.param_groups[4]['lr'] = self.lr * fus_reduction            
-        #     self.optimizer.param_groups[5]['lr'] = self.lr * fus_reduction
-        #     print('Changed also Fusion to...', self.optimizer.param_groups[3]['lr'], self.optimizer.param_groups[4]['lr'], self.optimizer.param_groups[5]['lr'])
-
-
-        # if u_a < 0 and u_b < 0 and abs(d_ab) < threshold:
-        #     print('Case 4: u_a < 0 and u_b < 0 and abs(d_ab) < threshold')
-        #     for g in self.optimizer.param_groups:
-        #         g['lr'] = self.lr
-        #         print(g['lr'])
-        #         # if self.optimizer.param_groups[0]['lr'] < self.lr:
-        #         #     self.optimizer.param_groups[0]['lr'] = self.optimizer.param_groups[0]['lr'] / reduction
-        #         # if self.optimizer.param_groups[1]['lr'] < self.lr:
-        #         #     self.optimizer.param_groups[1]['lr'] = self.optimizer.param_groups[1]['lr'] / reduction
-        #         #     self.optimizer.param_groups[2]['lr'] = self.optimizer.param_groups[2]['lr'] / reduction
-        #         # if self.optimizer.param_groups[3]['lr'] < self.lr:
-        #         #     self.optimizer.param_groups[3]['lr'] = self.optimizer.param_groups[3]['lr'] / reduction
-        #         #     self.optimizer.param_groups[4]['lr'] = self.optimizer.param_groups[4]['lr'] / reduction
-        #         #     self.optimizer.param_groups[5]['lr'] = self.optimizer.param_groups[5]['lr'] / reduction
-
-        # if u_a < 0 and u_b < 0 and abs(d_ab) > threshold:
-        #     if u_a < u_b:
-        #         print('Case 5: u_a < 0 and u_b < 0 and abs(d_ab) > threshold and u_a < u_b')
-        #         self.optimizer.param_groups[0]['lr'] = self.lr * reduction
-        #         #self.optimizer.param_groups[0]['lr'] = self.optimizer.param_groups[0]['lr'] * reduction
-        #         print('Modified EHR encoder learning rate to...', self.optimizer.param_groups[0]['lr'])
-
-        #         self.optimizer.param_groups[3]['lr'] = self.lr * fus_reduction
-        #         self.optimizer.param_groups[4]['lr'] = self.lr * fus_reduction            
-        #         self.optimizer.param_groups[5]['lr'] = self.lr * fus_reduction
-        #         print('Changed also Fusion to...', self.optimizer.param_groups[3]['lr'], self.optimizer.param_groups[4]['lr'], self.optimizer.param_groups[5]['lr'])
-
-        #     else:
-        #         print('Case 6: u_a < 0 and u_b < 0 and abs(d_ab) > threshold and u_a > u_b')
-        #         self.optimizer.param_groups[1]['lr'] = self.lr * reduction
-        #         self.optimizer.param_groups[2]['lr'] = self.lr * reduction
-        #         # self.optimizer.param_groups[1]['lr'] = self.optimizer.param_groups[1]['lr'] * reduction
-        #         # self.optimizer.param_groups[2]['lr'] = self.optimizer.param_groups[2]['lr'] * reduction
-        #         print('Modified CXR encoder and projection learning rate to...', self.optimizer.param_groups[1]['lr'], self.optimizer.param_groups[2]['lr'])
-
-        #         self.optimizer.param_groups[3]['lr'] = self.lr * fus_reduction
-        #         self.optimizer.param_groups[4]['lr'] = self.lr * fus_reduction            
-        #         self.optimizer.param_groups[5]['lr'] = self.lr * fus_reduction
-        #         print('Changed also Fusion to...', self.optimizer.param_groups[3]['lr'], self.optimizer.param_groups[4]['lr'], self.optimizer.param_groups[5]['lr'])
-       
-        # # # New addition
-        # # if self.optimizer.param_groups[1]['lr'] - self.optimizer.param_groups[0]['lr'] == 0:
-        # #     self.optimizer.param_groups[3]['lr'] = self.optimizer.param_groups[1]['lr'] 
-        # #     self.optimizer.param_groups[4]['lr'] = self.optimizer.param_groups[1]['lr']           
-        # #     self.optimizer.param_groups[5]['lr'] = self.optimizer.param_groups[1]['lr']
-
-        # # elif self.optimizer.param_groups[1]['lr'] - self.optimizer.param_groups[0]['lr'] > 0:
-        # #     self.optimizer.param_groups[3]['lr'] = self.optimizer.param_groups[1]['lr'] 
-        # #     self.optimizer.param_groups[4]['lr'] = self.optimizer.param_groups[1]['lr']            
-        # #     self.optimizer.param_groups[5]['lr'] = self.optimizer.param_groups[1]['lr']
-        
-        # # elif self.optimizer.param_groups[1]['lr'] - self.optimizer.param_groups[0]['lr'] < 0:
-        # #     self.optimizer.param_groups[3]['lr'] = self.optimizer.param_groups[0]['lr']
-        # #     self.optimizer.param_groups[4]['lr'] = self.optimizer.param_groups[0]['lr']        
-        # #     self.optimizer.param_groups[5]['lr'] = self.optimizer.param_groups[0]['lr']
-
-        # # else:
-        # #     print('This should not happen....')
-
-        # print('Threshold', threshold)
-        # print('Reduction', reduction)
-
-        # #################################
-        # ### END OF THE BLOCK
-
-        ### Added for HT
-        if self.epoch == 1:
-            for g in self.optimizer.param_groups:
-                g['lr'] = run_params.lrate
-                print(f"Epoch {self.epoch} -> learning rate {g['lr']}")
-        for g in self.optimizer.param_groups:
-            learning_rate_training = g['lr']
-            print(f"Epoch {self.epoch} -> learning rate {g['lr']}")
-        ### Added for HT
 
         # Getting utilizations
         print('Scheduler on validation AUROC before training round...')
@@ -681,14 +372,8 @@ class FusionTrainer(Trainer):
                     auroc_cxr_val = json_file['auroc cxr val'][-1]
                     auroc_ehr_val = json_file['auroc ehr val'][-1]
                     auroc_val = json_file['auroc val'][-1]
-                    # if self.epoch != 1:
-                    #     previous_auroc_val = json_file['auroc val'][-2]
 
-                    # if self.epoch != 1:
-                    #     prev_ua = json_file['u_a'][-1]
-                    #     prev_ub = json_file['u_b'][-1]
-                    #     prev_d_ab = json_file['d_ab'][-1]
-
+        print('Last epoch validation performance')
         print('last auroc_cxr_val', auroc_cxr_val)
         print('last auroc_ehr_val', auroc_ehr_val)
         print('last auroc_val', auroc_val)
@@ -696,10 +381,11 @@ class FusionTrainer(Trainer):
         u_a = (auroc_val - auroc_ehr_val) / auroc_val
         u_b = (auroc_val - auroc_cxr_val) / auroc_val
 
-        print('U_A v', u_a) 
-        print('U_B v', u_b)
+        print('Last epoch utilizations')
+        print('U_A', u_a) 
+        print('U_B', u_b)
         d_ab = u_a - u_b
-        print('Distance v', d_ab)  
+        print('Distance', d_ab)  
 
         if auroc_cxr_val > self.best_auroc_cxr_val:
             # save CXR encoder model
@@ -721,14 +407,13 @@ class FusionTrainer(Trainer):
         self.epochs_stats['u_a'].append(u_a)
         self.epochs_stats['u_b'].append(u_b)
         self.epochs_stats['d_ab'].append(d_ab) 
-        self.epochs_stats['lr'].append(learning_rate_training) 
 
         #delta_weight = run_params.delta_weight  # original without emphasis on cxr
-        delta_1_weight = run_params.delta_1_weight  
-        delta_2_weight = run_params.delta_2_weight
-        #print('In train', delta_weight)
-        print('In train', delta_1_weight)
-        print('In train', delta_2_weight)
+        delta_1_weight = self.weight_1  
+        delta_2_weight = self.weight_2
+        print('Distillation weights')
+        print('Weight A', delta_1_weight)
+        print('Weight B', delta_2_weight)
 
         ## Training loop
 
@@ -758,19 +443,9 @@ class FusionTrainer(Trainer):
             cxrPRED = torch.cat((cxrPRED, preds_cxr), 0)
             ehrPRED = torch.cat((ehrPRED, preds_ehr), 0)
 
-            ################################ end of modified part
-
-            ############################### Added for distillation
-
-            ############ Supervised losses  ##############
-    
-
             loss_fusion_student = self.loss(pred, y)   # student loss
 
-            #supervised_losses = (1 - self.alpha) * loss_fusion_student + (1 - self.beta - self.gamma) * loss_student_cxr + (1 - self.delta - self.epsilon) * loss_student_ehr
             supervised_losses = loss_fusion_student + loss_student_cxr + loss_student_ehr
-
-            #supervised_losses = loss_fusion_student + loss_student_cxr + loss_student_ehr
 
             #############################################
             ######## UNI MODAL ENSEMBLES #####
@@ -780,9 +455,8 @@ class FusionTrainer(Trainer):
                 output_classes = 25 # number of classes of the classification head
                 cxr_ensemble_result = torch.zeros([1, output_classes], dtype=torch.int32).to(self.device)
                 for teacher in self.cxr_ensemble:
-                    _ , _ , _ , logits = teacher(x=img.to(self.device), labels=torch.from_numpy(y_ehr).float().to(self.device))  # had to modify the cxr_models.py to get the logits (add one more element to return)
+                    _ , _ , _ , logits = teacher(x=img.to(self.device), labels=torch.from_numpy(y_ehr).float().to(self.device)) 
                     cxr_ensemble_result = torch.add(cxr_ensemble_result, logits)
-                    #print('CXR ensemble', len(self.cxr_ensemble))
                 cxr_ensemble_result = torch.div(cxr_ensemble_result, len(self.cxr_ensemble))
             
             # CXR KD loss
@@ -790,7 +464,6 @@ class FusionTrainer(Trainer):
             p_cxr_student = sigmoid1(logits_student_cxr)
             
             sigmoid2 = nn.Sigmoid()
-            #p_teacher = sigmoid2(output_teacher[self.args.fusion_type])
             p_cxr_teachers = sigmoid2(cxr_ensemble_result)
 
 
@@ -802,9 +475,8 @@ class FusionTrainer(Trainer):
                 output_classes = 25 # number of classes of the classification head
                 ehr_ensemble_result = torch.zeros([1, output_classes], dtype=torch.int32).to(self.device)  
                 for teacher in self.ehr_ensemble:
-                    _ , _, logits = teacher(x=x.to(self.device), seq_lengths=seq_lengths) # had to modify the cxr_models.py to get the logits (add one more element to return)
+                    _ , _, logits = teacher(x=x.to(self.device), seq_lengths=seq_lengths) 
                     ehr_ensemble_result = torch.add(ehr_ensemble_result, logits)
-                    #print('EHR ensemble', len(self.ehr_ensemble))
                 ehr_ensemble_result = torch.div(ehr_ensemble_result, len(self.ehr_ensemble))
             
             # CXR KD loss
@@ -812,31 +484,18 @@ class FusionTrainer(Trainer):
             p_ehr_student = sigmoid1(logits_student_ehr)
             
             sigmoid2 = nn.Sigmoid()
-            #p_teacher = sigmoid2(output_teacher[self.args.fusion_type])
             p_ehr_teachers = sigmoid2(ehr_ensemble_result)
 
 
             loss_uni_ehr_kd = 1/p_ehr_student.size(0) * sum(nn.BCELoss()(p_ehr_student[:, idx].to(self.device), p_ehr_teachers[:, idx].to(self.device)) for idx in range(p_ehr_student.size(1))) 
 
-
-            ##################################
-
-            #uni_modal_kd_losses = self.gamma * loss_uni_cxr_kd + self.epsilon * loss_uni_ehr_kd
-            
-            # uni_modal_kd_losses = loss_uni_cxr_kd + loss_uni_ehr_kd  # original before cxr emphasis
             uni_modal_kd_losses = (delta_1_weight * loss_uni_cxr_kd) + (delta_2_weight * loss_uni_ehr_kd)
 
-            #loss = supervised_losses + fusion_kd_losses + uni_modal_kd_losses
-            #loss = supervised_losses + ( delta_weight * uni_modal_kd_losses )   # original before cxr emphasis
             loss = supervised_losses + uni_modal_kd_losses
-            #loss = supervised_losses + fusion_kd_losses + modality_difference_loss
 
             epoch_cxr_loss += loss_student_cxr.item()
             epoch_fusion_loss += loss_fusion_student.item()
             epoch_ehr_loss += loss_student_ehr.item()
-            # epoch_kd_fusion_ehr_loss += [loss_fusion_cxr_kd.item()]
-            # epoch_kd_fusion_cxr_loss += loss_fusion_ehr_kd.item()
-            # epoch_kd_fusion_loss += loss_fusion_kd.item()
             epoch_kd_uni_ehr_loss += loss_uni_ehr_kd.item()
             epoch_kd_uni_cxr_loss += loss_uni_cxr_kd.item()
 
@@ -864,38 +523,17 @@ class FusionTrainer(Trainer):
         self.epochs_stats['loss train'].append(epoch_loss/i)  # total loss 
         self.epochs_stats['loss align train'].append(epoch_loss_align/i) 
         #################### Modified part here
-        #self.epochs_stats['loss fusion train'].append(epoch_fusion_loss/i)
         self.epochs_stats['loss cxr train'].append(epoch_cxr_loss/i)  # supervised signal
         self.epochs_stats['loss ehr train'].append(epoch_ehr_loss/i)  # supervised signal
         self.epochs_stats['loss fusion train'].append(epoch_fusion_loss/i)  # supervised signal
         self.epochs_stats['loss fusion cxr kd train'].append(epoch_kd_fusion_cxr_loss/i) #multimodal loss
         self.epochs_stats['loss fusion ehr kd train'].append(epoch_kd_fusion_ehr_loss/i)  #multimodal loss 
         self.epochs_stats['loss fusion kd train'].append(epoch_kd_fusion_loss/i)  # multimodal loss
-
         self.epochs_stats['loss uni ehr kd train'].append(epoch_kd_uni_ehr_loss/i)  # uni-modal signal
         self.epochs_stats['loss uni cxr kd train'].append(epoch_kd_uni_cxr_loss/i)  # uni-modal signal
-
         self.epochs_stats['auroc cxr train'].append(ret_cxr['auroc_mean'])
         self.epochs_stats['auroc ehr train'].append(ret_ehr['auroc_mean'])
         self.epochs_stats['auroc train'].append(ret['auroc_mean'])
-
-        #self.epochs_stats['loss difference train'].append(epoch_modality_difference_loss/i)
-
-        #print('Modality difference loss:', epoch_modality_difference_loss/i)
-        
-        # LR logging
-        self.epochs_stats['lr ehr'].append(self.optimizer.param_groups[0]['lr'])
-
-        assert self.optimizer.param_groups[1]['lr'] == self.optimizer.param_groups[2]['lr']
-        self.epochs_stats['lr cxr'].append(self.optimizer.param_groups[1]['lr'])
-
-        assert self.optimizer.param_groups[3]['lr'] == self.optimizer.param_groups[4]['lr']
-        assert self.optimizer.param_groups[3]['lr'] == self.optimizer.param_groups[5]['lr']
-        self.epochs_stats['lr fusion'].append(self.optimizer.param_groups[3]['lr'])
-        print('Checking after training round...')
-        print('Checking...LR EHR', self.optimizer.param_groups[0]['lr'])
-        print('Checking...LR CXR', self.optimizer.param_groups[1]['lr'])
-        print('Checking...LR FUS', self.optimizer.param_groups[4]['lr'])
         
         with open(f'{self.args.save_dir}/epoch_stats.json', "w") as outfile:  # saving results for reproducibility of the graphs
             json.dump(self.epochs_stats, outfile)
@@ -932,29 +570,9 @@ class FusionTrainer(Trainer):
         ####################### Modified part
         epoch_cxr_loss = 0
         epoch_ehr_loss = 0
-        #epoch_fusion_loss = 0
         ####################### End of modified part
-        # ehr_features = torch.FloatTensor()
-        # cxr_features = torch.FloatTensor()
         outGT = torch.FloatTensor().to(self.device)
-        #outGT = torch.FloatTensor().to(self.device)
         outPRED = torch.FloatTensor().to(self.device)
-        outPRED_teacher1 = torch.FloatTensor().to(self.device)
-        outPRED_teacher2 = torch.FloatTensor().to(self.device)
-        outPRED_teacher3 = torch.FloatTensor().to(self.device)
-        outPRED_teacher1_cxr = torch.FloatTensor().to(self.device)
-        outPRED_teacher2_cxr = torch.FloatTensor().to(self.device)
-        outPRED_teacher3_cxr = torch.FloatTensor().to(self.device)
-        outPRED_teacher1_ehr = torch.FloatTensor().to(self.device)
-        outPRED_teacher2_ehr = torch.FloatTensor().to(self.device)
-        outPRED_teacher3_ehr = torch.FloatTensor().to(self.device)
-        outPRED_cxr1 = torch.FloatTensor().to(self.device)
-        outPRED_cxr2 = torch.FloatTensor().to(self.device)
-        outPRED_cxr3 = torch.FloatTensor().to(self.device)
-        outPRED_ehr1 = torch.FloatTensor().to(self.device)
-        outPRED_ehr2 = torch.FloatTensor().to(self.device)
-        outPRED_ehr3 = torch.FloatTensor().to(self.device)
-        ################################# Modified part here
         cxrPRED = torch.FloatTensor().to(self.device)
         ehrPRED = torch.FloatTensor().to(self.device)
         ################################# End of modified part here
@@ -979,21 +597,14 @@ class FusionTrainer(Trainer):
                 ##################### Modified part here 
                 loss_fusion = self.loss(pred, y)
                 
-                preds_cxr , loss_cxr, feats_cxr, logits_cxr  = self.model.cxr_model(x=img.to(self.device), labels=torch.from_numpy(y_ehr).float().to(self.device))  # using EHR labels for 25 class model!
-                #if i == 0:
-                #    print('Checking CXR model has output 25 classes ==> ', self.cxr_model.classifier, preds_cxr.size())
+                preds_cxr , loss_cxr, feats_cxr, logits_cxr  = self.model.cxr_model(x=img.to(self.device), labels=torch.from_numpy(y_ehr).float().to(self.device)) 
                     
                 preds_ehr, feats_ehr, logits_ehr = self.model.ehr_model(x=x.to(self.device), seq_lengths=seq_lengths)
                 loss_EHR = torch.nn.BCELoss(size_average=True)
 
                 loss_ehr = loss_EHR(preds_ehr.to(self.device), torch.from_numpy(y_ehr).float().to(self.device))
 
-
-                #loss_scaling = (1, 1, 1)  # weight for each loss component (scaling) 
-
                 loss = loss_fusion
-
-                #print(f'Total loss {loss}\nLoss fusion {loss_fusion}\nLoss CXR {loss_cxr} and {loss_cxr2}\nLoss EHR {loss_ehr}') 
 
                 cxrPRED = torch.cat((cxrPRED, preds_cxr), 0)
                 ehrPRED = torch.cat((ehrPRED, preds_ehr), 0)
@@ -1008,105 +619,13 @@ class FusionTrainer(Trainer):
                     epoch_loss_align +=  output['align_loss'].item()
                 outPRED = torch.cat((outPRED, pred), 0)
                 outGT = torch.cat((outGT, y), 0)
-                # if 'ehr_feats' in output:
-                #     ehr_features = torch.cat((ehr_features, output['ehr_feats'].data.cpu()), 0)
-                # if 'cxr_feats' in output:
-                #     cxr_features = torch.cat((cxr_features, output['cxr_feats'].data.cpu()), 0)
-
-                #### Added for checking ensemble performances
-                # if self.epoch == 1:
-                        
-                #     # Teacher fusion output
-
-                #     teacher1_output = self.teacher_model1(x, seq_lengths, img, pairs)
-                #     teacher_pred1 = teacher1_output[self.args.fusion_type]
-                #     outPRED_teacher1 = torch.cat((outPRED_teacher1, teacher_pred1), 0)
-
-                #     teacher2_output = self.teacher_model2(x, seq_lengths, img, pairs)
-                #     teacher_pred2 = teacher2_output[self.args.fusion_type]
-                #     outPRED_teacher2 = torch.cat((outPRED_teacher2, teacher_pred2), 0)
-
-                #     teacher3_output = self.teacher_model3(x, seq_lengths, img, pairs)
-                #     teacher_pred3 = teacher3_output[self.args.fusion_type]
-                #     outPRED_teacher3 = torch.cat((outPRED_teacher3, teacher_pred3), 0)
-
-                #     # Teacher fusion CXR output
-
-                #     preds_cxr1 , _ , _, _ = self.teacher_model1.cxr_model(x=img.to(self.device), labels=y_cxr.to(self.device)) 
-                #     outPRED_teacher1_cxr = torch.cat((outPRED_teacher1_cxr, preds_cxr1), 0)
-                    
-                #     preds_cxr2 , _ , _, _ = self.teacher_model2.cxr_model(x=img.to(self.device), labels=y_cxr.to(self.device)) 
-                #     outPRED_teacher2_cxr = torch.cat((outPRED_teacher2_cxr, preds_cxr2), 0)
-
-                #     preds_cxr3 , _ , _, _ = self.teacher_model3.cxr_model(x=img.to(self.device), labels=y_cxr.to(self.device)) 
-                #     outPRED_teacher3_cxr = torch.cat((outPRED_teacher3_cxr, preds_cxr3), 0)
-
-                #     # Teacher fusion EHR output
-                    
-                #     preds_ehr1, _ , _= self.teacher_model1.ehr_model(x=x.to(self.device), seq_lengths=seq_lengths)
-                #     outPRED_teacher1_ehr = torch.cat((outPRED_teacher1_ehr , preds_ehr1), 0)
-
-                #     preds_ehr2, _ , _ = self.teacher_model2.ehr_model(x=x.to(self.device), seq_lengths=seq_lengths)
-                #     outPRED_teacher2_ehr = torch.cat((outPRED_teacher2_ehr , preds_ehr2), 0)
-
-                #     preds_ehr3, _ , _ = self.teacher_model3.ehr_model(x=x.to(self.device), seq_lengths=seq_lengths)
-                #     outPRED_teacher3_ehr = torch.cat((outPRED_teacher3_ehr , preds_ehr3), 0)
-
-                #     # CXR ensemble models output
-
-                #     preds_cxr1 , _ , _, _ = self.cxr_model1(x=img.to(self.device), labels=y_cxr.to(self.device)) 
-                #     outPRED_cxr1 = torch.cat((outPRED_cxr1, preds_cxr1), 0)
-                    
-                #     preds_cxr2 , _ , _, _ = self.cxr_model2(x=img.to(self.device), labels=y_cxr.to(self.device)) 
-                #     outPRED_cxr2 = torch.cat((outPRED_cxr2, preds_cxr2), 0)
-
-                #     preds_cxr3 , _ , _, _ = self.cxr_model3(x=img.to(self.device), labels=y_cxr.to(self.device)) 
-                #     outPRED_cxr3 = torch.cat((outPRED_cxr3, preds_cxr3), 0)
-
-                #     # EHR ensemble models output
-
-                #     preds_ehr1, _ , _= self.ehr_model1(x=x.to(self.device), seq_lengths=seq_lengths)
-                #     outPRED_ehr1 = torch.cat((outPRED_ehr1, preds_ehr1), 0)
-
-                #     preds_ehr2, _ , _ = self.ehr_model2(x=x.to(self.device), seq_lengths=seq_lengths)
-                #     outPRED_ehr2 = torch.cat((outPRED_ehr2, preds_ehr2), 0)
-
-                #     preds_ehr3, _ , _ = self.ehr_model3(x=x.to(self.device), seq_lengths=seq_lengths)
-                #     outPRED_ehr3 = torch.cat((outPRED_ehr3, preds_ehr3), 0)
-                #### End of added checking ensemble performance
-        
-        #self.scheduler.step(epoch_loss/len(self.val_dl))
 
         print(f"val [{self.epoch:04d} / {self.args.epochs:04d}] validation loss: \t{epoch_loss/i:0.5f} \t{epoch_loss_align/i:0.5f}")
         ret = self.computeAUROC(outGT.data.cpu().numpy(), outPRED.data.cpu().numpy(), 'validation')
         np.save(f'{self.args.save_dir}/pred.npy', outPRED.data.cpu().numpy()) 
         np.save(f'{self.args.save_dir}/gt.npy', outGT.data.cpu().numpy()) 
-        #################### Modified part here
-        # if self.epoch == 1:
-        #     print('----- ENSEMBLE - MODELS PERFORMANCE -----')
-        #     print('Fusion teacher 1 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_teacher1.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('Fusion teacher 2 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_teacher2.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('Fusion teacher 3 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_teacher3.data.cpu().numpy(), 'validation')['auroc_mean'])
-
-        #     print('CXR teacher 1 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_teacher1_cxr.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('CXR teacher 2 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_teacher2_cxr.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('CXR teacher 3 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_teacher3_cxr.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('EHR teacher 1 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_teacher1_ehr.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('EHR teacher 2 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_teacher2_ehr.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('EHR teacher 3 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_teacher3_ehr.data.cpu().numpy(), 'validation')['auroc_mean'])
-
-        #     print('CXR 1 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_cxr1.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('CXR 2 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_cxr2.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('CXR 3 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_cxr3.data.cpu().numpy(), 'validation')['auroc_mean'])
-
-        #     print('EHR 1 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_ehr1.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('EHR 2 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_ehr2.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('EHR 3 AUROC', self.computeAUROC(outGT.data.cpu().numpy(), outPRED_ehr3.data.cpu().numpy(), 'validation')['auroc_mean'])
-        #     print('--------------------')
         ret_cxr = self.computeAUROC(outGT.data.cpu().numpy(), cxrPRED.data.cpu().numpy(), 'validation')
         ret_ehr = self.computeAUROC(outGT.data.cpu().numpy(), ehrPRED.data.cpu().numpy(), 'validation')
-        #np.save(f'{self.args.save_dir}/cxrpred.npy', cxrPRED.data.cpu().numpy()) 
-        #np.save(f'{self.args.save_dir}/ehrpred.npy', ehrPRED.data.cpu().numpy()) 
         #################### End of modified part here
         # Printed for testing
         print('Evaluation...')
@@ -1116,19 +635,10 @@ class FusionTrainer(Trainer):
         self.print_and_write(ret_cxr, isbest=True, prefix='cxr test', filename='results_val_cxr.txt')
         self.print_and_write(ret_ehr, isbest=True, prefix='ehr test', filename='results_val_ehr.txt')
 
-        # if 'ehr_feats' in output:
-        #     np.save(f'{self.args.save_dir}/ehr_features.npy', ehr_features.data.cpu().numpy())
-        # if 'cxr_feats' in output:
-        #     np.save(f'{self.args.save_dir}/cxr_features.npy', cxr_features.data.cpu().numpy())
         self.epochs_stats['auroc val'].append(ret['auroc_mean'])
 
         self.epochs_stats['loss val'].append(epoch_loss/i)
         self.epochs_stats['loss align val'].append(epoch_loss_align/i)
-        # print(f'true {outGT.data.cpu().numpy().sum()}/{outGT.data.cpu().numpy().shape}')
-        # print(f'true {outGT.data.cpu().numpy().sum()/outGT.data.cpu().numpy().shape[0]} ({outGT.data.cpu().numpy().sum()}/{outGT.data.cpu().numpy().shape[0]})')
-
-        ####################### Modified part
-        #self.epochs_stats['loss fusion val'].append(epoch_fusion_loss/i)
         self.epochs_stats['loss cxr val'].append(epoch_cxr_loss/i)
         self.epochs_stats['loss ehr val'].append(epoch_ehr_loss/i)
         self.epochs_stats['auroc cxr val'].append(ret_cxr['auroc_mean'])
@@ -1238,9 +748,6 @@ class FusionTrainer(Trainer):
         return
     
     def train(self):
-        print('Executing init')
-        wandb.init(project='MILS-MEDFUSE-C1-C2-25-EMPHASIS', name=f'{self.args.save_dir}'.split('/')[-1])
-        print(wandb.config)
         print(f'running for fusion_type {self.args.fusion_type}')
         for self.epoch in range(self.start_epoch, self.args.epochs):
             self.model.eval()
