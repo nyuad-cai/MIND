@@ -20,7 +20,7 @@ For reproducibility and easy testing of the MIND framework, we provide pretraine
 
 ## Code customization
 
-The **MIND** framework is implemented in the `fusion_trainer.py`. In this file, we have added several helper functions to load the models that are used in the ensembles, but most added code can be found in the `__init__` and `train_epoch` methods. Any other modifications were done for logging or plotting purposes and are not essential to the **MIND** framework. All added code is differentiated from original MedFuse code using long hashtags lines (e.g., ###################) and commented. 
+The **MIND** framework is implemented in the `fusion_trainer.py` file. We have added several helper functions to load the models used in the ensembles, with most of the new code found in the `__init__` and `train_epoch` methods. Any other modifications were made for logging or plotting purposes and are not essential to the **MIND** framework. All added code is distinguished from the original MedFuse code using long hashtag lines (e.g., ###################) and comments.
 
 The **MIND** framework allows using any ensemble size, so it is fully customizable. Just add another instance of pretrained models and add it to the ensemble list (`__init__` method). 
 
