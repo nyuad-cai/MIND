@@ -16,10 +16,6 @@ class MIMICCXR(Dataset):
     def __init__(self, paths, args, transform=None, split='train'):
         self.data_dir = args.cxr_data_dir
         self.args = args
-        #self.CLASSES  = ['Atelectasis', 'Cardiomegaly', 'Consolidation', 'Edema',
-        #'Enlarged Cardiomediastinum', 'Fracture', 'Lung Lesion',
-        #'Lung Opacity', 'No Finding', 'Pleural Effusion', 'Pleural Other',
-        #'Pneumonia', 'Pneumothorax', 'Support Devices']
         self.CLASSES = [
        'Acute and unspecified renal failure', 'Acute cerebrovascular disease',
        'Acute myocardial infarction', 'Cardiac dysrhythmias',
@@ -44,9 +40,6 @@ class MIMICCXR(Dataset):
 
         metadata = pd.read_csv(f'{self.data_dir}/mimic-cxr-2.0.0-metadata.csv')
         labels = pd.read_csv(f'{self.data_dir}/mimic-cxr-pheno.csv')
-        #labels = pd.read_csv(f'{self.data_dir}/mimic-cxr-2.0.0-chexpert.csv')
-        #labels[self.CLASSES] = labels[self.CLASSES].fillna(0)
-        #labels = labels.replace(-1.0, 0.0)
         
         splits = pd.read_csv(f'{self.data_dir}/mimic-cxr-ehr-split.csv')
 

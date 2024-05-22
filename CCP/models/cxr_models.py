@@ -27,8 +27,6 @@ class CXRModels(nn.Module):
             break
         self.bce_loss = torch.nn.BCELoss(size_average=True)
         self.classifier = nn.Sequential(nn.Linear(d_visual, self.args.vision_num_classes))
-        print('Number of vision classes: ', self.args.vision_num_classes)
-        print(self.classifier)
         self.feats_dim = d_visual
        
 

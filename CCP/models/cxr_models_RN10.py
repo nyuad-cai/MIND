@@ -28,8 +28,6 @@ class CXRModels_RN10(nn.Module):
         self.bce_loss = torch.nn.BCELoss(size_average=True)
         self.classifier = nn.Sequential(nn.Linear(d_visual, self.args.vision_num_classes))
         self.feats_dim = d_visual
-        print('CXR last layer...')
-        print(self.classifier)
        
 
     def forward(self, x, labels=None, n_crops=0, bs=16):

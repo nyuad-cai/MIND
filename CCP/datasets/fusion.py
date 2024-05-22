@@ -11,10 +11,6 @@ import torchvision.transforms as transforms
 from torch.utils.data import DataLoader
 import random
 
-R_CLASSES  = ['Atelectasis', 'Cardiomegaly', 'Consolidation', 'Edema',
-       'Enlarged Cardiomediastinum', 'Fracture', 'Lung Lesion',
-       'Lung Opacity', 'No Finding', 'Pleural Effusion', 'Pleural Other',
-       'Pneumonia', 'Pneumothorax', 'Support Devices']
 
 CLASSES = [
        'Acute and unspecified renal failure', 'Acute cerebrovascular disease',
@@ -41,8 +37,6 @@ class MIMIC_CXR_EHR(Dataset):
     def __init__(self, args, metadata_with_labels, ehr_ds, cxr_ds, split='train'):
         
         self.CLASSES = CLASSES
-        #if 'radiology' in args.labels_set:
-        #    self.CLASSES = R_CLASSES
         
         self.metadata_with_labels = metadata_with_labels
         self.cxr_files_paired = self.metadata_with_labels.dicom_id.values
@@ -60,7 +54,6 @@ class MIMIC_CXR_EHR(Dataset):
         # elif split == 'val':
         #     self.data_ratio =  0.0
 
-        print('Checking classes for CXR', self.CLASSES)
 
 
     def __getitem__(self, index):
