@@ -22,7 +22,7 @@ For reproducibility and easy testing of the MIND framework, we provide pretraine
 
 The **MIND** framework is implemented in the `fusion_trainer.py` file. We have added several helper functions to load the models used in the ensembles, with most of the new code found in the `__init__` and `train_epoch` methods. Any other modifications were made for logging or plotting purposes and are not essential to the **MIND** framework. All added code is distinguished from the original MedFuse code using long hashtag lines (e.g., ###################) and comments.
 
-The **MIND** framework allows using any ensemble size, so it is fully customizable. Just add another instance of pretrained models and add it to the ensemble list (`__init__` method). 
+The **MIND** framework allows for any ensemble size or weighting parameters, making it fully customizable. To add another instance of pretrained models, simply include it in the ensemble list in the `__init__` method. To adjust the weights, modify the weight parameters in the `__init__` method.
 
 All other MedFuse code and scripts should be used as provided by MedFuse creators and following their detailed instructions: [MedFuse repository](https://github.com/nyuad-cai/MedFuse/tree/main).
 
