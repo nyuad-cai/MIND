@@ -66,9 +66,6 @@ class FusionTrainer(Trainer):
 
         self.init_fusion_method()
 
-        # Get parameters for the losses 
-        #self.alpha, self.beta, self.gamma, self.delta, self.epsilon = get_loss_parameters(show=True)
-
         ####### MIND FRAMEWORK ADDITION ####
         ##### Adding pool of UNI-MODAL CXRs for distillation
 
@@ -77,7 +74,6 @@ class FusionTrainer(Trainer):
         checkpoint4 = torch.load(self.state_path4)
 
         weights = checkpoint4['state_dict']
-
 
         for key in list(weights.keys()):
             if 'cxr_model.vision_backbone' in key:
@@ -357,13 +353,6 @@ class FusionTrainer(Trainer):
                     auroc_cxr_val = json_file['auroc cxr val'][-1]
                     auroc_ehr_val = json_file['auroc ehr val'][-1]
                     auroc_val = json_file['auroc val'][-1]
-                    # if self.epoch != 1:
-                    #     previous_auroc_val = json_file['auroc val'][-2]
-
-                    # if self.epoch != 1:
-                    #     prev_ua = json_file['u_a'][-1]
-                    #     prev_ub = json_file['u_b'][-1]
-                    #     prev_d_ab = json_file['d_ab'][-1]
 
         print('Last Validation Performance')
         print('last auroc_cxr_val', auroc_cxr_val)

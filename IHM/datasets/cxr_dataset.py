@@ -22,10 +22,7 @@ class MIMICCXR(Dataset):
         self.filenames_to_path = {path.split('/')[-1].split('.')[0]: path for path in paths}
 
         metadata = pd.read_csv(f'{self.data_dir}/mimic-cxr-2.0.0-metadata.csv')
-        labels = pd.read_csv(f'/scratch/ag9454/mimic-cxr-jpg/mimic-cxr-mortality.csv')   # hardcoded from my path
-        #labels = pd.read_csv(f'{self.data_dir}/mimic-cxr-2.0.0-chexpert.csv')
-        #labels[self.CLASSES] = labels[self.CLASSES].fillna(0)
-        #labels = labels.replace(-1.0, 0.0)
+        labels = pd.read_csv(f'{self.data_dir}/mimic-cxr-mortality.csv')   # mortality labels
         
         splits = pd.read_csv(f'{self.data_dir}/mimic-cxr-ehr-split.csv')
 
