@@ -24,6 +24,6 @@ The **MIND** framework is implemented in the `fusion_trainer.py` file. We have a
 
 The **MIND** framework allows for any ensemble size or weighting parameters, making it fully customizable. To add another instance of pretrained models, simply include it in the ensemble list in the `__init__` method. To adjust the weights, modify the weight parameters in the `__init__` method.
 
-All other MedFuse code and scripts should be used as provided by MedFuse creators and following their detailed instructions: [MedFuse repository](https://github.com/nyuad-cai/MedFuse/tree/main).
+All other MedFuse code and scripts should be used as provided by the MedFuse creators, following their detailed instructions: [MedFuse repository](https://github.com/nyuad-cai/MedFuse/tree/main).
 
 ---
