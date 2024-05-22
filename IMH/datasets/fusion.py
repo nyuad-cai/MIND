@@ -11,32 +11,6 @@ import torchvision.transforms as transforms
 from torch.utils.data import DataLoader
 import random
 
-R_CLASSES  = ['Atelectasis', 'Cardiomegaly', 'Consolidation', 'Edema',
-       'Enlarged Cardiomediastinum', 'Fracture', 'Lung Lesion',
-       'Lung Opacity', 'No Finding', 'Pleural Effusion', 'Pleural Other',
-       'Pneumonia', 'Pneumothorax', 'Support Devices']
-
-# CLASSES = [
-#        'Acute and unspecified renal failure', 'Acute cerebrovascular disease',
-#        'Acute myocardial infarction', 'Cardiac dysrhythmias',
-#        'Chronic kidney disease',
-#        'Chronic obstructive pulmonary disease and bronchiectasis',
-#        'Complications of surgical procedures or medical care',
-#        'Conduction disorders', 'Congestive heart failure; nonhypertensive',
-#        'Coronary atherosclerosis and other heart disease',
-#        'Diabetes mellitus with complications',
-#        'Diabetes mellitus without complication',
-#        'Disorders of lipid metabolism', 'Essential hypertension',
-#        'Fluid and electrolyte disorders', 'Gastrointestinal hemorrhage',
-#        'Hypertension with complications and secondary hypertension',
-#        'Other liver diseases', 'Other lower respiratory disease',
-#        'Other upper respiratory disease',
-#        'Pleurisy; pneumothorax; pulmonary collapse',
-#        'Pneumonia (except that caused by tuberculosis or sexually transmitted disease)',
-#        'Respiratory failure; insufficiency; arrest (adult)',
-#        'Septicemia (except in labor)', 'Shock'
-#     ]
-
 CLASSES = [
     'mortality_inhospital'
 ]
@@ -45,8 +19,6 @@ class MIMIC_CXR_EHR(Dataset):
     def __init__(self, args, metadata_with_labels, ehr_ds, cxr_ds, split='train'):
         
         self.CLASSES = CLASSES
-        #if 'radiology' in args.labels_set:
-        #    self.CLASSES = R_CLASSES
         
         self.metadata_with_labels = metadata_with_labels
         self.cxr_files_paired = self.metadata_with_labels.dicom_id.values
@@ -214,7 +186,6 @@ def my_collate(batch):
     img = torch.stack([torch.zeros(3, 224, 224) if item[1] is None else item[1] for item in batch])
     x, seq_length = pad_zeros(x)
     targets_ehr = np.array([item[2] for item in batch])
-    #targets_cxr = torch.stack([torch.zeros(25) if item[3] is None else item[3] for item in batch]) # for paired
     targets_cxr = torch.stack([torch.zeros(1) if item[3] is None else item[3] for item in batch])  # for partial
     return [x, img, targets_ehr, targets_cxr, seq_length, pairs]
 
