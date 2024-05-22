@@ -28,8 +28,6 @@ class CXRModels_teacher(nn.Module):
             break
         self.bce_loss = torch.nn.BCELoss(size_average=True)
         self.classifier = nn.Sequential(nn.Linear(d_visual, self.args.vision_num_classes))
-        print('Number of vision classes: ', self.args.vision_num_classes)
-        print(self.classifier)
         self.feats_dim = d_visual
        
 
@@ -47,7 +45,6 @@ class CXRModels_teacher(nn.Module):
             preds = preds.view(bs, n_crops, -1).mean(1)
         if labels is not None:
             lossvalue_bce = self.bce_loss(preds.squeeze(), labels)
-            #lossvalue_bce = self.bce_loss(preds, labels)
 
         return preds, lossvalue_bce, visual_feats, logits
     
