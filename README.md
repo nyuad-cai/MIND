@@ -10,20 +10,20 @@ This is the code repository for NeurIPS'24 submission #14447:
 
 ## Reproducibility of our results
 
-In this repository, we provide all files needed to reproduce our results and execute successfully the MIND framework. Since we use MedFuse multimodal network as the baseline architecture, to replicate our code, a running instance of MedFuse is a pre-requisite. We refer to [MedFuse repository](https://github.com/nyuad-cai/MedFuse/tree/main) for detailed instructions.
+In this repository, we provide all files needed to reproduce our results and execute successfully the MIND framework. Since we use MedFuse multimodal network as the baseline architecture, to replicate our code, the base code of MedFuse is a pre-requisite. We refer to [MedFuse repository](https://github.com/nyuad-cai/MedFuse/tree/main) for detailed instructions.
 
-In order to reproduce our results, please substitute or add the files in this repository to the MedFuse original repository files, respecting the same folder structure provided here, which respects the original MedFuse implementation (if the file is not inside a specific folder, add the file in the main directory).
+In order to reproduce our results, please substitute the files in this repository to the MedFuse original repository files, respecting the same folder structure provided here, which respects the original MedFuse implementation. If the file is not inside a specific folder, add the file in the main directory (e.g., resnet10.py)
 
-For the sake of reproducibility and quick testing of the MIND framework, we provide pretrained MedFuse fusion models, vision and time-series encoders. This enables immediate execution of our framework leveraging MedFuse code. In order to load the models correctly, please download the pretrained models from [HERE](https://drive.google.com/drive/folders/1V9KujSZ2mzwQQ_7wwCKVF3Vrzw_LJjjE?usp=sharing) and add them to the pretrained folder (currently empty). This will ensure the models are loaded with no errors. If another path is desired or the models are placed in a different location, please update the paths for all pretrained weights (`pth.tar` files) in the `fusion_trainer.py` file. All paths are referenced using the variable name: `self.state_pathX` where X is an integer ranging from [1-9].
+For the sake of reproducibility and easy testing of the MIND framework, we provide pretrained MedFuse fusion models, vision and time-series encoders. This enables immediate execution of our framework leveraging MedFuse code. In order to load the models correctly, please download the pretrained models from [HERE](https://drive.google.com/drive/folders/1V9KujSZ2mzwQQ_7wwCKVF3Vrzw_LJjjE?usp=sharing) and add them to the pretrained folder (currently empty). This will ensure the models are loaded with no errors. If another path is desired or the models are placed in a different location, please update the paths for all pretrained weights (`pth.tar` files) in the `fusion_trainer.py` file. All paths are referenced using the variable name: `self.state_pathX` where X is an integer ranging from [1-9].
 
 ---
 
 ## Code customization
 
-The **EKD** framework is implemented in the `fusion_trainer.py`. In this file, we have added several helper functions to load the models that are used in the ensembles, but most added code can be found in the `__init__` and `train_epoch` methods. Any other modifications were done for logging or plotting purposes and are not essential to the **EKD** framework. All added code is differentiated from original MedFuse code using long hashtags lines (e.g., ########) and commented. 
+The **MIND** framework is implemented in the `fusion_trainer.py`. In this file, we have added several helper functions to load the models that are used in the ensembles, but most added code can be found in the `__init__` and `train_epoch` methods. Any other modifications were done for logging or plotting purposes and are not essential to the **MIND** framework. All added code is differentiated from original MedFuse code using long hashtags lines (e.g., ###################) and commented. 
 
-The **EKD** framework allows to use any ensemble size, so it is fully customizable. Just add another instance of pretrained models and add it to the ensemble. 
+The **MIND** framework allows using any ensemble size, so it is fully customizable. Just add another instance of pretrained models and add it to the ensemble list (`__init__` method). 
 
-All other MedFuse code and scripts should be used as provided by the MedFuse authors and following their detailed instructions: [MedFuse repository](https://github.com/nyuad-cai/MedFuse/tree/main).
+All other MedFuse code and scripts should be used as provided by MedFuse creators and following their detailed instructions: [MedFuse repository](https://github.com/nyuad-cai/MedFuse/tree/main).
 
 ---
