@@ -28,41 +28,6 @@ from sklearn import metrics
 
 import torch.nn.functional as F
 
-
-# def get_loss_parameters(show=False):
-
-#     alpha = random.randint(0, 10) / float(10)
-#     print(alpha)
-
-#     # Modality A weights
-#     beta = random.randint(0, 10) / float(10)
-#     print(beta)
-#     if beta > 0.9:
-#         gamma = 0.0
-#     else:
-#         gamma = random.randint(0, int((1 - beta) * 10)) / float(10)
-#     print(gamma)
-
-#     # Modality B weights
-#     delta = random.randint(0, 10) / float(10)
-#     print(delta)
-#     if delta > 0.9:
-#         epsilon = 0.0
-#     else: 
-#         epsilon = random.randint(0, int((1 - delta) * 10)) / float(10)
-#     print(epsilon)
-
-#     if show:
-#         print('########## Loss parameters ########')
-#         print('Alpha', alpha)
-#         print('Beta', beta)
-#         print('Gamma', gamma)
-#         print('Delta', delta)
-#         print('Epsilon', epsilon)
-#         print('###################################')
-
-#     return alpha, beta, gamma, delta, epsilon
-
 class FusionTrainer(Trainer):
     def __init__(self, 
         train_dl, 
@@ -80,30 +45,28 @@ class FusionTrainer(Trainer):
         self.val_dl = val_dl
         self.test_dl = test_dl
 
-        # Student definition
-
+        
+        ####### MIND FRAMEWORK ADDITION ####
         self.ehr_model = LSTM(input_dim=76, num_classes=args.num_classes, hidden_dim=args.dim, dropout=args.dropout, layers=args.layers).to(self.device)
         self.cxr_model = CXRModels_RN10(self.args, self.device).to(self.device)
         self.model = Fusion(args, self.ehr_model, self.cxr_model ).to(self.device)
 
         self.lr = args.lr
-        print('Initial learning rate', self.lr)
 
-        ##### ADDED #####
         self.counter = 0
         self.best_val = 0
         self.counter_ua = 0
         self.counter_ub = 0
         self.best_auroc_cxr_val = 0
         self.best_auroc_ehr_val = 0
-        ################
+        #################################
 
         self.init_fusion_method()
 
         # Get parameters for the losses 
         #self.alpha, self.beta, self.gamma, self.delta, self.epsilon = get_loss_parameters(show=True)
 
-        #################### Adding pool of UNI-MODAL CXRs for distillation
+        ##### Adding pool of UNI-MODAL CXRs for distillation
 
         self.cxr_model1 = CXRModels_teacher(self.args, self.device).to(self.device)
         self.state_path4 = '/scratch/ag9454/MF_new_inhospital_task/checkpoints/cxr_rad_full_lr_dot00005_BEST/best_checkpoint.pth.tar'
@@ -111,9 +74,7 @@ class FusionTrainer(Trainer):
 
         weights = checkpoint4['state_dict']
 
-        # The checkpoint also includes the weights for the EHR model, which are not expected weights for the ResNet_34
-        # So I have to adapt what the model expects to what we have by readapting the keys to the expected names and 
-        # their corresponding weights...
+
         for key in list(weights.keys()):
             if 'cxr_model.vision_backbone' in key:
                 modified_key = key.split('.')[1:]
