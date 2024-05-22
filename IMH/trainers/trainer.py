@@ -192,18 +192,11 @@ class Trainer():
         print(f"saving {prefix} checkpoint at epoch {self.epoch}")
 
     def plot_stats(self, key='loss', filename='training_stats.pdf'):
-        ################ Modified to make nicer
         plt.style.use('ggplot')
         plt.figure(figsize=(10,7))
-        ############### End of modified to make nicer
         print('Printing results...')
         for loss in self.epochs_stats:
             if key in loss:
-                ####################### Modified to not plot align-related losses
-                #if loss == 'loss train':
-                #    continue
-                #if loss == 'loss val':
-                #    continue
                 if not "align" in loss:
                     if 'val' in loss:
                         if 'ce' in loss:
@@ -212,8 +205,6 @@ class Trainer():
                             plt.plot(self.epochs_stats[loss], label = f"{loss}", linestyle='dotted', color='darkred')
                         else:
                             plt.plot(self.epochs_stats[loss], label = f"{loss}", linestyle='dotted', color='darkblue')
-                        #if 'loss' in loss:
-                        #    plt.ylim(bottom=0.0)
                     else:
                         if 'ce' in loss:
                             plt.plot(self.epochs_stats[loss], label = f"{loss}", linestyle='solid', color='seagreen')
@@ -221,9 +212,6 @@ class Trainer():
                             plt.plot(self.epochs_stats[loss], label = f"{loss}", linestyle='solid', color='darkred')
                         else:
                             plt.plot(self.epochs_stats[loss], label = f"{loss}", linestyle='solid', color='darkblue')
-                        #if 'loss' in loss:
-                        #    plt.ylim(bottom=0.0)
-        ####################### End of modified
         plt.xlabel('epochs')
         plt.ylabel(key)
         plt.title(key)
@@ -249,12 +237,6 @@ class Trainer():
                         results_file.write(line)
                     
                    
-                    # for index, class_auc in enumerate(ret['auc_scores']):
-                    #     ci_auroc_all.append([ret["ci_auroc"][index][0] , ret["ci_auroc"][index][1]])
-                    #     ci_auprc_all.append([ret["ci_auprc"][index][0] , ret["ci_auprc"][index][1]])
-                    #     line = f'{self.val_dl.dataset.CLASSES[index]: <90} & CI AUROC ({ret["ci_auroc"][index][1]:0.3f}, {ret["ci_auroc"][index][0]:0.3f})    CI AUPRC ({ret["ci_auprc"][index][1]:0.3f}, {ret["ci_auprc"][index][0]:0.3f}) ' 
-                    #     print(line)
-                    #     results_file.write(line)
                 else:
 
                     ci_auroc_all.append([ret["ci_auroc"][0][0] , ret["ci_auroc"][0][1]])
