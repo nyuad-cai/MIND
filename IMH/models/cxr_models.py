@@ -28,9 +28,6 @@ class CXRModels_RN10(nn.Module):
         self.bce_loss = torch.nn.BCELoss(size_average=True)
         self.classifier = nn.Sequential(nn.Linear(d_visual, self.args.vision_num_classes))
         self.feats_dim = d_visual
-        print('CXR last layer...')
-        print(self.classifier)
-        print('Checking # parameters for backbone:', sum(p.numel() for p in self.vision_backbone.parameters()))
        
 
     def forward(self, x, labels=None, n_crops=0, bs=16):
@@ -46,7 +43,6 @@ class CXRModels_RN10(nn.Module):
         if n_crops > 0:
             preds = preds.view(bs, n_crops, -1).mean(1)
         if labels is not None:
-        #    lossvalue_bce = self.bce_loss(preds, labels)
             lossvalue_bce = self.bce_loss(preds.squeeze(), labels)
 
         return preds, lossvalue_bce, visual_feats, logits
