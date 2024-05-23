@@ -1,4 +1,5 @@
 ## **Clinical conditions prediction task**
 
 Please substitute the original MedFuse files for the ones provided in each folder. 
-To download the pretrained teacher this task, please visit: 
+
+Download the pretrained teachers for this task [HERE](https://drive.google.com/drive/folders/1V9KujSZ2mzwQQ_7wwCKVF3Vrzw_LJjjE?usp=sharing).
