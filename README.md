@@ -1,6 +1,6 @@
 # Modality-INformed Knowledge Distillation (MIND) Framework
 
-This is the code repository for TMLR Submission: 
+This is the code repository for TMLR Submission #3419: 
 
 ## **MIND: Modality-Informed Knowledge Distillation Framework for Multimodal Clinical Prediction Tasks**
 
